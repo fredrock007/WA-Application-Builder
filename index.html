@@ -278,6 +278,20 @@ const steps = [
 // ---------- Main App ----------
 export default function WAApplicationForm() {
   const [form, setForm] = useState(initialForm);
+  // --- LocalStorage Autosave + Load ---
+  React.useEffect(() => {
+    const saved = localStorage.getItem("wa-app-data");
+    if (saved) {
+      try { setForm(JSON.parse(saved)); } catch {}
+    }
+  }, []);
+
+  React.useEffect(() => {
+    localStorage.setItem("wa-app-data", JSON.stringify(form));
+  }, [form]);
+
+  const saveManually = () => localStorage.setItem("wa-app-data", JSON.stringify(form));
+
   const [step, setStep] = useState(1);
   const [feedback, setFeedback] = useState([]);
   const [showChecklist, setShowChecklist] = useState(false);
@@ -296,7 +310,7 @@ export default function WAApplicationForm() {
     const messages = evaluateStandards(form);
     setFeedback(messages);
     setShowChecklist(true);
-  }
+  };
 
   const onDownloadPDF = () => {
     runCheck();
@@ -308,7 +322,7 @@ export default function WAApplicationForm() {
       const messages = evaluateStandards(form);
       setFeedback(messages);
     }
-    setShowChecklist(prev => !prev);
+    setShowChecklist((prev) => !prev);
   };
 
   const onDownloadWord = () => {
@@ -352,257 +366,347 @@ export default function WAApplicationForm() {
             </button>
           </div>
         </header>
+          <button onClick={saveManually} className="rounded-xl bg-blue-600 text-white px-3 py-2 text-sm shadow hover:bg-blue-700">Save Progress</button>
 
-        <aside className="hidden md:flex md:flex-col w-48 bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm sticky top-8 h-fit space-y-2">
-  {steps.map((s) => (
-    <button
-      key={s.id}
-      type="button"
-      onClick={() => setStep(s.id)}
-      className={`w-full text-left rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-        step === s.id
-          ? "bg-emerald-600 text-white shadow"
-          : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
-      }`}
-    >
-      {s.label}
-    </button>
-  ))}
-</aside>
+        <div className="flex flex-col md:flex-row gap-6">
+          <aside className="hidden md:flex md:flex-col w-48 bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm sticky top-8 h-fit space-y-2">
+            {steps.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setStep(s.id)}
+                className={`w-full text-left rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  step === s.id
+                    ? "bg-emerald-600 text-white shadow"
+                    : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </aside>
 
-        {step === 1 && (
-          <SectionCard title="A. WA CV">
-            <LabeledTextArea
-              label="Personal details"
-              helper="Include full name, contact details, citizenship, location, SACE number, teaching areas, and languages."
-              value={form.cv.personalDetails}
-              onChange={update("cv", "personalDetails")}
-              rows={4}
-            />
-            <LabeledTextArea
-              label="Professional summary"
-              helper="3–6 sentences describing years of experience, subjects, year groups, international background and key strengths."
-              value={form.cv.professionalSummary}
-              onChange={update("cv", "professionalSummary")}
-              rows={5}
-            />
-            <LabeledTextArea
-              label="Qualifications"
-              helper="List degrees, PGCE, teaching qualifications and other certifications with institution and year."
-              value={form.cv.qualifications}
-              onChange={update("cv", "qualifications")}
-            />
-            <LabeledTextArea
-              label="Experience (reverse chronological order)"
-              helper="For each role, include school, location, role title, month/year, year groups and subjects taught."
-              value={form.cv.experience}
-              onChange={update("cv", "experience")}
-              rows={7}
-            />
-            <LabeledTextArea
-              label="Roles and responsibilities"
-              helper="Describe what you did and your impact: curriculum planning, behaviour systems, leadership, clubs, assessment, etc."
-              value={form.cv.roles}
-              onChange={update("cv", "roles")}
-            />
-            <LabeledTextArea
-              label="Volunteer experience (optional)"
-              helper="Any coaching, tutoring, community teaching or extra-curricular roles."
-              value={form.cv.volunteer}
-              onChange={update("cv", "volunteer")}
-            />
-            <LabeledTextArea
-              label="Professional associations (optional)"
-              helper="For example: SACE, subject associations, robotics or ICT groups."
-              value={form.cv.associations}
-              onChange={update("cv", "associations")}
-            />
-            <LabeledTextArea
-              label="Professional learning"
-              helper="List key PD courses and note the impact on your classroom practice."
-              value={form.cv.learning}
-              onChange={update("cv", "learning")}
-            />
-          </SectionCard>
-        )}
+          <main className="flex-1 space-y-6">
+            {step === 1 && (
+              <SectionCard title="A. WA CV">
+                <LabeledTextArea
+                  label="Personal details"
+                  helper="Include full name, contact details, citizenship, location, SACE number, teaching areas, and languages."
+                  value={form.cv.personalDetails}
+                  onChange={update("cv", "personalDetails")}
+                  rows={4}
+                />
+                <LabeledTextArea
+                  label="Professional summary"
+                  helper="3–6 sentences describing years of experience, subjects, year groups, international background and key strengths."
+                  value={form.cv.professionalSummary}
+                  onChange={update("cv", "professionalSummary")}
+                  rows={5}
+                />
+                <LabeledTextArea
+                  label="Qualifications"
+                  helper="List degrees, PGCE, teaching qualifications and other certifications with institution and year."
+                  value={form.cv.qualifications}
+                  onChange={update("cv", "qualifications")}
+                />
+                <LabeledTextArea
+                  label="Experience (reverse chronological order)"
+                  helper="For each role, include school, location, role title, month/year, year groups and subjects taught."
+                  value={form.cv.experience}
+                  onChange={update("cv", "experience")}
+                  rows={7}
+                />
+                <LabeledTextArea
+                  label="Roles and responsibilities"
+                  helper="Describe what you did and your impact: curriculum planning, behaviour systems, leadership, clubs, assessment, etc."
+                  value={form.cv.roles}
+                  onChange={update("cv", "roles")}
+                />
+                <LabeledTextArea
+                  label="Volunteer experience (optional)"
+                  helper="Any coaching, tutoring, community teaching or extra-curricular roles."
+                  value={form.cv.volunteer}
+                  onChange={update("cv", "volunteer")}
+                />
+                <LabeledTextArea
+                  label="Professional associations (optional)"
+                  helper="For example: SACE, subject associations, robotics or ICT groups."
+                  value={form.cv.associations}
+                  onChange={update("cv", "associations")}
+                />
+                <LabeledTextArea
+                  label="Professional learning"
+                  helper="List key PD courses and note the impact on your classroom practice."
+                  value={form.cv.learning}
+                  onChange={update("cv", "learning")}
+                />
+              </SectionCard>
+/*---REFEREES_SECTION_END---*/
+            )}
 
-        {step === 2 && (
-          <SectionCard
-            title="B. AITSL Standards Statement"
-            description="Use SAO / STAR / CAR examples to show how you meet the Australian Professional Standards for Teachers across the three domains."
-          >
-            <LabeledTextArea
-              label="Professional Knowledge"
-              helper="Describe how you know your students and how they learn, and how you know the content and how to teach it. Consider explicitly using 'Situation, Action, Outcome'."
-              value={form.aitsl.knowledge}
-              onChange={update("aitsl", "knowledge")}
-              rows={7}
-            />
-            <LabeledTextArea
-              label="Professional Practice"
-              helper="Explain how you plan and implement effective teaching, create safe learning environments and assess and report on student learning. Use concrete classroom examples."
-              value={form.aitsl.practice}
-              onChange={update("aitsl", "practice")}
-              rows={7}
-            />
-            <LabeledTextArea
-              label="Professional Engagement"
-              helper="Describe how you engage in professional learning and work with colleagues, parents/carers and the community."
-              value={form.aitsl.engagement}
-              onChange={update("aitsl", "engagement")}
-              rows={6}
-            />
-          </SectionCard>
-        )}
+            {step === 2 && (
+              <SectionCard
+                title="B. AITSL Standards Statement"
+                description="Use SAO / STAR / CAR examples to show how you meet the Australian Professional Standards for Teachers across the three domains."
+              >
+                <LabeledTextArea
+                  label="Professional Knowledge"
+                  helper="Describe how you know your students and how they learn, and how you know the content and how to teach it. Consider explicitly using 'Situation, Action, Outcome'."
+                  value={form.aitsl.knowledge}
+                  onChange={update("aitsl", "knowledge")}
+                  rows={7}
+                />
+                <LabeledTextArea
+                  label="Professional Practice"
+                  helper="Explain how you plan and implement effective teaching, create safe learning environments and assess and report on student learning. Use concrete classroom examples."
+                  value={form.aitsl.practice}
+                  onChange={update("aitsl", "practice")}
+                  rows={7}
+                />
+                <LabeledTextArea
+                  label="Professional Engagement"
+                  helper="Describe how you engage in professional learning and work with colleagues, parents/carers and the community."
+                  value={form.aitsl.engagement}
+                  onChange={update("aitsl", "engagement")}
+                  rows={6}
+                />
+              </SectionCard>
+            )}
 
-        {step === 3 && (
-          <SectionCard
-            title="C. Referees"
-            description="Select referees who know your teaching well. At least one should be your current or most recent line manager."
-          >
-            <div className="grid md:grid-cols-2 gap-4">
-              <div className="space-y-3">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100">Referee 1 (current or recent line manager)</h3>
-                <LabeledInput
-                  label="Name"
-                  value={form.referees.ref1Name}
-                  onChange={update("referees", "ref1Name")}
+            /*---REFEREES_SECTION_START---*/
+            {step === 3 && (
+              <SectionCard
+                title="C. Referees"
+                description="Select referees who know your teaching well. At least one should be your current or most recent line manager."
+              >
+                <div className="space-y-6">
+                  <div className="space-y-3 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl">
+                    <h3 className="font-semibold text-slate-800 dark:text-slate-100">Referee 1 (current or recent line manager)</h3>
+                    <LabeledInput label="Name" value={form.referees.ref1Name} onChange={update("referees", "ref1Name")} />
+                    <LabeledInput label="Role / Position" value={form.referees.ref1Role} onChange={update("referees", "ref1Role")} />
+                    <LabeledInput label="School / Organisation" value={form.referees.ref1School} onChange={update("referees", "ref1School")} />
+                    <LabeledInput label="Email" type="email" value={form.referees.ref1Email} onChange={update("referees", "ref1Email")} />
+                    <LabeledInput label="Phone (with country code)" value={form.referees.ref1Phone} onChange={update("referees", "ref1Phone")} />
+                  </div>
+
+                  <div className="space-y-3 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl">
+                    <h3 className="font-semibold text-slate-800 dark:text-slate-100">Referee 2</h3>
+                    <LabeledInput label="Name" value={form.referees.ref2Name} onChange={update("referees", "ref2Name")} />
+                    <LabeledInput label="Role / Position" value={form.referees.ref2Role} onChange={update("referees", "ref2Role")} />
+                    <LabeledInput label="School / Organisation" value={form.referees.ref2School} onChange={update("referees", "ref2School")} />
+                    <LabeledInput label="Email" type="email" value={form.referees.ref2Email} onChange={update("referees", "ref2Email")} />
+                    <LabeledInput label="Phone (with country code)" value={form.referees.ref2Phone} onChange={update("referees", "ref2Phone")} />
+                  </div>
+
+                  {(form.referees.extraList || []).map((ref, index) => (
+                    <div
+                      key={index}
+                      className="space-y-3 bg-slate-100 dark:bg-slate-800/60 p-4 rounded-xl border border-slate-300 dark:border-slate-700"
+                    >
+                      <div className="flex justify-between items-center">
+                        <h3 className="font-semibold text-slate-700 dark:text-slate-200">Additional Referee {index + 3}</h3>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = [...(form.referees.extraList || [])];
+                            updated.splice(index, 1);
+                            setForm((prev) => ({
+                              ...prev,
+                              referees: {
+                                ...prev.referees,
+                                extraList: updated,
+                              },
+                            }));
+                          }}
+                          className="text-red-600 hover:text-red-800 text-sm font-semibold"
+                        >
+                          Delete
+                        </button>
+                      </div>
+
+                      <LabeledInput
+                        label="Name"
+                        value={ref.name}
+                        onChange={(v) => {
+                          const updated = [...(form.referees.extraList || [])];
+                          updated[index] = { ...(updated[index] || {}), name: v };
+                          setForm((prev) => ({
+                            ...prev,
+                            referees: {
+                              ...prev.referees,
+                              extraList: updated,
+                            },
+                          }));
+                        }}
+                      />
+                      <LabeledInput
+                        label="Role / Position"
+                        value={ref.role}
+                        onChange={(v) => {
+                          const updated = [...(form.referees.extraList || [])];
+                          updated[index] = { ...(updated[index] || {}), role: v };
+                          setForm((prev) => ({
+                            ...prev,
+                            referees: {
+                              ...prev.referees,
+                              extraList: updated,
+                            },
+                          }));
+                        }}
+                      />
+                      <LabeledInput
+                        label="School / Organisation"
+                        value={ref.school}
+                        onChange={(v) => {
+                          const updated = [...(form.referees.extraList || [])];
+                          updated[index] = { ...(updated[index] || {}), school: v };
+                          setForm((prev) => ({
+                            ...prev,
+                            referees: {
+                              ...prev.referees,
+                              extraList: updated,
+                            },
+                          }));
+                        }}
+                      />
+                      <LabeledInput
+                        label="Email"
+                        type="email"
+                        value={ref.email}
+                        onChange={(v) => {
+                          const updated = [...(form.referees.extraList || [])];
+                          updated[index] = { ...(updated[index] || {}), email: v };
+                          setForm((prev) => ({
+                            ...prev,
+                            referees: {
+                              ...prev.referees,
+                              extraList: updated,
+                            },
+                          }));
+                        }}
+                      />
+                      <LabeledInput
+                        label="Phone (with country code)"
+                        value={ref.phone}
+                        onChange={(v) => {
+                          const updated = [...(form.referees.extraList || [])];
+                          updated[index] = { ...(updated[index] || {}), phone: v };
+                          setForm((prev) => ({
+                            ...prev,
+                            referees: {
+                              ...prev.referees,
+                              extraList: updated,
+                            },
+                          }));
+                        }}
+                      />
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = [...(form.referees.extraList || [])];
+                      updated.push({ name: "", role: "", school: "", email: "", phone: "" });
+                      setForm((prev) => ({
+                        ...prev,
+                        referees: {
+                          ...prev.referees,
+                          extraList: updated,
+                        },
+                      }));
+                    }}
+                    className="w-full bg-emerald-600 text-white py-2 rounded-xl font-medium shadow hover:bg-emerald-700"
+                  >
+                    + Add another referee
+                  </button>
+
+                  <LabeledTextArea
+                    label="Additional referees or notes"
+                    helper="Optional space for general notes (for example, availability or preferred contact times)."
+                    value={form.referees.extraReferees}
+                    onChange={update("referees", "extraReferees")}
+                  />
+                </div>
+              </SectionCard>
+            )}
+
+            {step === 4 && (
+              <SectionCard
+                title="D. Expression of Interest (EOI) Notes"
+                description="Draft the key written sections you are likely to need when completing the WA Expression of Interest form."
+              >
+                <LabeledTextArea
+                  label="Motivation for teaching in Western Australia"
+                  helper="Explain why you want to live and teach in WA, what you can contribute, and how this move fits your professional and family goals."
+                  value={form.eoi.motivation}
+                  onChange={update("eoi", "motivation")}
+                  rows={6}
                 />
-                <LabeledInput
-                  label="Role / Position"
-                  value={form.referees.ref1Role}
-                  onChange={update("referees", "ref1Role")}
+                <LabeledTextArea
+                  label="Preferred locations and school settings"
+                  helper="For example: metropolitan Perth, regional centres, remote communities; primary vs secondary; specialist programs."
+                  value={form.eoi.preferredLocations}
+                  onChange={update("eoi", "preferredLocations")}
                 />
-                <LabeledInput
-                  label="School / Organisation"
-                  value={form.referees.ref1School}
-                  onChange={update("referees", "ref1School")}
+                <LabeledTextArea
+                  label="Partner and family information"
+                  helper="Outline whether your partner is also a teacher, dependants travelling with you, and any placement considerations as a teaching couple."
+                  value={form.eoi.partnerInfo}
+                  onChange={update("eoi", "partnerInfo")}
                 />
-                <LabeledInput
-                  label="Email"
-                  type="email"
-                  value={form.referees.ref1Email}
-                  onChange={update("referees", "ref1Email")}
+                <LabeledTextArea
+                  label="Availability"
+                  helper="When you would realistically be able to relocate and commence work, including notice periods."
+                  value={form.eoi.availability}
+                  onChange={update("eoi", "availability")}
                 />
-                <LabeledInput
-                  label="Phone (with country code)"
-                  value={form.referees.ref1Phone}
-                  onChange={update("referees", "ref1Phone")}
+                <LabeledTextArea
+                  label="Other relevant information"
+                  helper="Anything else the International Recruitment team should know: visas, special expertise, leadership interests, or support needs."
+                  value={form.eoi.otherInfo}
+                  onChange={update("eoi", "otherInfo")}
                 />
+              </SectionCard>
+            )}
+
+            <footer className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800 mt-4">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={step === 1}
+                  onClick={() => setStep((s) => Math.max(1, s - 1))}
+                  className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-slate-900/80 px-3 py-2 text-xs md:text-sm font-medium text-slate-800 dark:text-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Previous step
+                </button>
+                <button
+                  type="button"
+                  disabled={step === steps.length}
+                  onClick={() => setStep((s) => Math.min(steps.length, s + 1))}
+                  className="inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-xs md:text-sm font-semibold text-white shadow hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  Next step
+                </button>
               </div>
-              <div className="space-y-3">
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100">Referee 2</h3>
-                <LabeledInput
-                  label="Name"
-                  value={form.referees.ref2Name}
-                  onChange={update("referees", "ref2Name")}
-                />
-                <LabeledInput
-                  label="Role / Position"
-                  value={form.referees.ref2Role}
-                  onChange={update("referees", "ref2Role")}
-                />
-                <LabeledInput
-                  label="School / Organisation"
-                  value={form.referees.ref2School}
-                  onChange={update("referees", "ref2School")}
-                />
-                <LabeledInput
-                  label="Email"
-                  type="email"
-                  value={form.referees.ref2Email}
-                  onChange={update("referees", "ref2Email")}
-                />
-                <LabeledInput
-                  label="Phone (with country code)"
-                  value={form.referees.ref2Phone}
-                  onChange={update("referees", "ref2Phone")}
-                />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={onDownloadPDF}
+                  className="md:hidden inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-emerald-700"
+                >
+                  Export PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={onDownloadWord}
+                  className="md:hidden inline-flex items-center rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-slate-800"
+                >
+                  Export Word
+                </button>
               </div>
-            <LabeledTextArea
-              label="Additional referees or notes"
-              helper="Optional space for a third referee or notes (for example, availability or preferred contact times)."
-              value={form.referees.extraReferees}
-              onChange={update("referees", "extraReferees")}
-            />
-          </SectionCard>
-        )}
-
-        {step === 4 && (
-          <SectionCard
-            title="D. Expression of Interest (EOI) Notes"
-            description="Draft the key written sections you are likely to need when completing the WA Expression of Interest form."
-          >
-            <LabeledTextArea
-              label="Motivation for teaching in Western Australia"
-              helper="Explain why you want to live and teach in WA, what you can contribute, and how this move fits your professional and family goals."
-              value={form.eoi.motivation}
-              onChange={update("eoi", "motivation")}
-              rows={6}
-            />
-            <LabeledTextArea
-              label="Preferred locations and school settings"
-              helper="For example: metropolitan Perth, regional centres, remote communities; primary vs secondary; specialist programs."
-              value={form.eoi.preferredLocations}
-              onChange={update("eoi", "preferredLocations")}
-            />
-            <LabeledTextArea
-              label="Partner and family information"
-              helper="Outline whether your partner is also a teacher, dependants travelling with you, and any placement considerations as a teaching couple."
-              value={form.eoi.partnerInfo}
-              onChange={update("eoi", "partnerInfo")}
-            />
-            <LabeledTextArea
-              label="Availability"
-              helper="When you would realistically be able to relocate and commence work, including notice periods."
-              value={form.eoi.availability}
-              onChange={update("eoi", "availability")}
-            />
-            <LabeledTextArea
-              label="Other relevant information"
-              helper="Anything else the International Recruitment team should know: visas, special expertise, leadership interests, or support needs."
-              value={form.eoi.otherInfo}
-              onChange={update("eoi", "otherInfo")}
-            />
-          </SectionCard>
-        )}
-
-        <footer className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800 mt-4">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={step === 1}
-              onClick={() => setStep((s) => Math.max(1, s - 1))}
-              className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-slate-900/80 px-3 py-2 text-xs md:text-sm font-medium text-slate-800 dark:text-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Previous step
-            </button>
-            <button
-              type="button"
-              disabled={step === steps.length}
-              onClick={() => setStep((s) => Math.min(steps.length, s + 1))}
-              className="inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-xs md:text-sm font-semibold text-white shadow hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Next step
-            </button>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onDownloadPDF}
-              className="md:hidden inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-emerald-700"
-            >
-              Export PDF
-            </button>
-            <button
-              type="button"
-              onClick={onDownloadWord}
-              className="md:hidden inline-flex items-center rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-slate-800"
-            >
-              Export Word
-            </button>
-          </div>
-        </footer>
+            </footer>
+          </main>
+        </div>
 
         {feedback.length > 0 && (
           <button
@@ -614,23 +718,33 @@ export default function WAApplicationForm() {
         )}
 
         {showChecklist && (
-  <> 
-    <div className="fixed inset-x-0 bottom-0 z-50 bg-white dark:bg-slate-900 rounded-t-3xl p-6 shadow-xl max-h-[70vh] overflow-y-auto animate-slide-up">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50">Application health check</h2>
-        <ul className="list-disc list-inside text-sm text-slate-700 dark:text-slate-200 space-y-1 mt-2">
-          {feedback.map((msg, idx) => (<li key={idx}>{msg}</li>))}
-        </ul>
-        <button onClick={() => setShowChecklist(false)} className="mt-4 w-full rounded-xl bg-emerald-600 text-white py-2 font-medium hover:bg-emerald-700">Close</button>
-      </div>
+          <>
+            <div className="fixed inset-x-0 bottom-0 z-50 bg-white dark:bg-slate-900 rounded-t-3xl p-6 shadow-xl max-h-[70vh] overflow-y-auto">
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50">Application health check</h2>
+              <ul className="list-disc list-inside text-sm text-slate-700 dark:text-slate-200 space-y-1 mt-2">
+                {feedback.map((msg, idx) => (
+                  <li key={idx}>{msg}</li>
+                ))}
+              </ul>
+              <button
+                onClick={() => setShowChecklist(false)}
+                className="mt-4 w-full rounded-xl bg-emerald-600 text-white py-2 font-medium hover:bg-emerald-700"
+              >
+                Close
+              </button>
+            </div>
 
-    <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 mt-2">
-      <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-1">Application health check</h2>
-      <ul className="list-disc list-inside text-xs md:text-sm text-amber-900 dark:text-amber-100 space-y-1">
-        {feedback.map((msg, idx) => (<li key={idx}>{msg}</li>))}
-      </ul>
-    </div>
-  </>
-)}
+            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 mt-2">
+              <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-1">Application health check</h2>
+              <ul className="list-disc list-inside text-xs md:text-sm text-amber-900 dark:text-amber-100 space-y-1">
+                {feedback.map((msg, idx) => (
+                  <li key={idx}>{msg}</li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
