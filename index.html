@@ -1,0 +1,636 @@
+import React, { useState } from "react";
+
+// NOTE:
+// In this Canvas/sandbox environment, pdf libraries like html2pdf/jsPDF are not
+// reliably available, which caused the runtime error:
+//   "TypeError: can't access property 'getPageSize', s14.jsPDF is undefined".
+// To keep the app stable, the "Export PDF" action now opens a browser print
+// window instead. You can then use the browser's "Save as PDF" option.
+// The Word export still generates a .doc file directly.
+
+// ---------- Helpers ----------
+const initialForm = {
+  cv: {
+    personalDetails: "",
+    professionalSummary: "",
+    qualifications: "",
+    experience: "",
+    roles: "",
+    volunteer: "",
+    associations: "",
+    learning: "",
+  },
+  aitsl: {
+    knowledge: "",
+    practice: "",
+    engagement: "",
+  },
+  referees: {
+    ref1Name: "",
+    ref1Role: "",
+    ref1School: "",
+    ref1Email: "",
+    ref1Phone: "",
+    ref2Name: "",
+    ref2Role: "",
+    ref2School: "",
+    ref2Email: "",
+    ref2Phone: "",
+    extraReferees: "",
+  },
+  eoi: {
+    motivation: "",
+    preferredLocations: "",
+    partnerInfo: "",
+    availability: "",
+    otherInfo: "",
+  },
+};
+
+function wordCount(text) {
+  if (!text || !text.trim()) return 0;
+  return text.trim().split(/\s+/).length;
+}
+
+function buildExportHtml(form) {
+  const { cv, aitsl, referees, eoi } = form;
+  const esc = (s) => (s || "").replace(/\n/g, "<br>");
+
+  return `
+    <h1 style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI';">Western Australia Teacher Application Pack</h1>
+    <h2>A. Curriculum Vitae (Summary)</h2>
+    <h3>Personal Details</h3>
+    <p>${esc(cv.personalDetails)}</p>
+    <h3>Professional Summary</h3>
+    <p>${esc(cv.professionalSummary)}</p>
+    <h3>Qualifications</h3>
+    <p>${esc(cv.qualifications)}</p>
+    <h3>Experience</h3>
+    <p>${esc(cv.experience)}</p>
+    <h3>Roles and Responsibilities</h3>
+    <p>${esc(cv.roles)}</p>
+    <h3>Volunteer Experience</h3>
+    <p>${esc(cv.volunteer)}</p>
+    <h3>Professional Associations</h3>
+    <p>${esc(cv.associations)}</p>
+    <h3>Professional Learning</h3>
+    <p>${esc(cv.learning)}</p>
+
+    <h2>B. AITSL Standards Statement</h2>
+    <h3>Professional Knowledge</h3>
+    <p>${esc(aitsl.knowledge)}</p>
+    <h3>Professional Practice</h3>
+    <p>${esc(aitsl.practice)}</p>
+    <h3>Professional Engagement</h3>
+    <p>${esc(aitsl.engagement)}</p>
+
+    <h2>C. Referees</h2>
+    <h3>Referee 1</h3>
+    <p><strong>Name:</strong> ${esc(referees.ref1Name)}</p>
+    <p><strong>Role:</strong> ${esc(referees.ref1Role)}</p>
+    <p><strong>School:</strong> ${esc(referees.ref1School)}</p>
+    <p><strong>Email:</strong> ${esc(referees.ref1Email)}</p>
+    <p><strong>Phone:</strong> ${esc(referees.ref1Phone)}</p>
+    <h3>Referee 2</h3>
+    <p><strong>Name:</strong> ${esc(referees.ref2Name)}</p>
+    <p><strong>Role:</strong> ${esc(referees.ref2Role)}</p>
+    <p><strong>School:</strong> ${esc(referees.ref2School)}</p>
+    <p><strong>Email:</strong> ${esc(referees.ref2Email)}</p>
+    <p><strong>Phone:</strong> ${esc(referees.ref2Phone)}</p>
+    <h3>Additional Referees / Notes</h3>
+    <p>${esc(referees.extraReferees)}</p>
+
+    <h2>D. Expression of Interest Notes</h2>
+    <h3>Motivation for Teaching in Western Australia</h3>
+    <p>${esc(eoi.motivation)}</p>
+    <h3>Preferred Locations / School Types</h3>
+    <p>${esc(eoi.preferredLocations)}</p>
+    <h3>Partner / Family Information</h3>
+    <p>${esc(eoi.partnerInfo)}</p>
+    <h3>Availability</h3>
+    <p>${esc(eoi.availability)}</p>
+    <h3>Other Relevant Information</h3>
+    <p>${esc(eoi.otherInfo)}</p>
+  `;
+}
+
+function downloadWord(form) {
+  const htmlContent = buildExportHtml(form);
+  const blob = new Blob([
+    "\ufeff",
+    "<html><head><meta charset='utf-8'></head><body>",
+    htmlContent,
+    "</body></html>",
+  ], {
+    type: "application/msword",
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "WA_teacher_application.doc";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// In this environment we can't reliably rely on html2pdf/jsPDF, so instead we
+// open a print window. On most systems you can choose "Save as PDF" in the
+// print dialog.
+function downloadPDF(form) {
+  if (typeof window === "undefined") return;
+  const htmlContent = buildExportHtml(form);
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    // Popup blocked or unavailable – fail silently rather than throwing.
+    console.warn("Unable to open print window for PDF export.");
+    return;
+  }
+
+  printWindow.document.open();
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>WA Teacher Application</title>
+        <meta charset="utf-8" />
+        <style>
+          body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 24px; }
+          h1, h2, h3 { page-break-after: avoid; }
+          h1 { margin-bottom: 1rem; }
+          h2 { margin-top: 1.5rem; margin-bottom: .5rem; }
+          h3 { margin-top: 1rem; margin-bottom: .25rem; }
+          p { margin: .25rem 0; }
+        </style>
+      </head>
+      <body>
+        ${htmlContent}
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
+}
+
+function evaluateStandards(form) {
+  const messages = [];
+  const { cv, aitsl, referees, eoi } = form;
+
+  const aitslText = `${aitsl.knowledge}\n${aitsl.practice}\n${aitsl.engagement}`;
+  const aitslWords = wordCount(aitslText);
+  if (aitslWords < 400) {
+    messages.push("Your AITSL statement looks short. Aim for roughly 500–1,500 words across all three domains.");
+  }
+  if (!/Situation/i.test(aitslText) || !/Action/i.test(aitslText) || !/Outcome/i.test(aitslText)) {
+    messages.push("Consider using SAO / STAR / CAR structure explicitly, including the words Situation, Action and Outcome in your examples.");
+  }
+  if (!/Professional Knowledge/i.test(aitsl.knowledge)) {
+    messages.push("Add a clear heading such as 'Professional Knowledge' to that part of your statement.");
+  }
+  if (!/Professional Practice/i.test(aitsl.practice)) {
+    messages.push("Add a clear heading such as 'Professional Practice' to that part of your statement.");
+  }
+  if (!/Professional Engagement/i.test(aitsl.engagement)) {
+    messages.push("Add a clear heading such as 'Professional Engagement' to that part of your statement.");
+  }
+
+  if (wordCount(cv.professionalSummary) < 80) {
+    messages.push("Your professional summary could be expanded. Aim for 3–6 sentences that cover experience, subjects, year groups and strengths.");
+  }
+
+  if (!referees.ref1Name || !referees.ref1Email || !referees.ref1Phone) {
+    messages.push("Referee 1 details are incomplete. Ensure name, email and phone are provided.");
+  }
+  if (!referees.ref2Name || !referees.ref2Email || !referees.ref2Phone) {
+    messages.push("Referee 2 details are incomplete. Western Australia normally expects at least two referees.");
+  }
+
+  if (wordCount(eoi.motivation) < 80) {
+    messages.push("Your motivation for teaching in Western Australia could be more detailed. Aim to mention lifestyle, professional growth and contribution to WA communities.");
+  }
+
+  if (messages.length === 0) {
+    messages.push("No obvious issues found. Still read everything aloud once more to check clarity, spelling and grammar.");
+  }
+
+  return messages;
+}
+
+// ---------- Small UI helpers ----------
+function SectionCard({ title, description, children }) {
+  return (
+    <div className="bg-white/80 dark:bg-slate-900/80 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-700 p-6 space-y-3">
+      <div>
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-50">{title}</h2>
+        {description && (
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{description}</p>
+        )}
+      </div>
+      <div className="space-y-4">{children}</div>
+    </div>
+  );
+}
+
+function LabeledTextArea({ label, helper, value, onChange, rows = 5 }) {
+  return (
+    <div className="space-y-1">
+      <label className="block text-sm font-medium text-slate-800 dark:text-slate-100">{label}</label>
+      {helper && (
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">{helper}</p>
+      )}
+      <textarea
+        className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white/90 dark:bg-slate-900/80 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 resize-vertical"
+        rows={rows}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <p className="text-[11px] text-slate-400">{wordCount(value)} words</p>
+    </div>
+  );
+}
+
+function LabeledInput({ label, helper, value, onChange, type = "text" }) {
+  return (
+    <div className="space-y-1">
+      <label className="block text-sm font-medium text-slate-800 dark:text-slate-100">{label}</label>
+      {helper && (
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">{helper}</p>
+      )}
+      <input
+        type={type}
+        className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white/90 dark:bg-slate-900/80 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+const steps = [
+  { id: 1, label: "A. WA CV" },
+  { id: 2, label: "B. AITSL Statement" },
+  { id: 3, label: "C. Referees" },
+  { id: 4, label: "D. EOI Notes" },
+];
+
+// ---------- Main App ----------
+export default function WAApplicationForm() {
+  const [form, setForm] = useState(initialForm);
+  const [step, setStep] = useState(1);
+  const [feedback, setFeedback] = useState([]);
+  const [showChecklist, setShowChecklist] = useState(false);
+
+  const update = (section, field) => (value) => {
+    setForm((prev) => ({
+      ...prev,
+      [section]: {
+        ...prev[section],
+        [field]: value,
+      },
+    }));
+  };
+
+  const runCheck = () => {
+    const messages = evaluateStandards(form);
+    setFeedback(messages);
+    setShowChecklist(true);
+  }
+
+  const onDownloadPDF = () => {
+    runCheck();
+    downloadPDF(form);
+  };
+
+  const toggleChecklist = () => {
+    if (!feedback.length) {
+      const messages = evaluateStandards(form);
+      setFeedback(messages);
+    }
+    setShowChecklist(prev => !prev);
+  };
+
+  const onDownloadWord = () => {
+    runCheck();
+    downloadWord(form);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-slate-50 to-sky-50 dark:from-slate-900 dark:via-slate-950 dark:to-emerald-950 flex justify-center px-4 py-8">
+      <div className="w-full max-w-5xl space-y-6">
+        <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-50">
+              WA Teacher Application Builder
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Capture your Curriculum Vitae, AITSL statement, referees and Expression of Interest notes in one place. Export everything as a PDF (via print dialog) or Word document when you are ready.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={runCheck}
+              className="inline-flex items-center rounded-xl border border-emerald-500 px-3 py-2 text-xs md:text-sm font-medium text-emerald-700 dark:text-emerald-300 bg-white/80 dark:bg-slate-900/80 hover:bg-emerald-50 dark:hover:bg-slate-800"
+            >
+              Run application health check
+            </button>
+            <button
+              type="button"
+              onClick={onDownloadPDF}
+              className="hidden md:inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-xs md:text-sm font-semibold text-white shadow hover:bg-emerald-700"
+            >
+              Export PDF
+            </button>
+            <button
+              type="button"
+              onClick={onDownloadWord}
+              className="hidden md:inline-flex items-center rounded-xl bg-slate-900 px-3 py-2 text-xs md:text-sm font-semibold text-white shadow hover:bg-slate-800"
+            >
+              Export Word
+            </button>
+          </div>
+        </header>
+
+        <aside className="hidden md:flex md:flex-col w-48 bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm sticky top-8 h-fit space-y-2">
+  {steps.map((s) => (
+    <button
+      key={s.id}
+      type="button"
+      onClick={() => setStep(s.id)}
+      className={`w-full text-left rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+        step === s.id
+          ? "bg-emerald-600 text-white shadow"
+          : "bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
+      }`}
+    >
+      {s.label}
+    </button>
+  ))}
+</aside>
+
+        {step === 1 && (
+          <SectionCard title="A. WA CV">
+            <LabeledTextArea
+              label="Personal details"
+              helper="Include full name, contact details, citizenship, location, SACE number, teaching areas, and languages."
+              value={form.cv.personalDetails}
+              onChange={update("cv", "personalDetails")}
+              rows={4}
+            />
+            <LabeledTextArea
+              label="Professional summary"
+              helper="3–6 sentences describing years of experience, subjects, year groups, international background and key strengths."
+              value={form.cv.professionalSummary}
+              onChange={update("cv", "professionalSummary")}
+              rows={5}
+            />
+            <LabeledTextArea
+              label="Qualifications"
+              helper="List degrees, PGCE, teaching qualifications and other certifications with institution and year."
+              value={form.cv.qualifications}
+              onChange={update("cv", "qualifications")}
+            />
+            <LabeledTextArea
+              label="Experience (reverse chronological order)"
+              helper="For each role, include school, location, role title, month/year, year groups and subjects taught."
+              value={form.cv.experience}
+              onChange={update("cv", "experience")}
+              rows={7}
+            />
+            <LabeledTextArea
+              label="Roles and responsibilities"
+              helper="Describe what you did and your impact: curriculum planning, behaviour systems, leadership, clubs, assessment, etc."
+              value={form.cv.roles}
+              onChange={update("cv", "roles")}
+            />
+            <LabeledTextArea
+              label="Volunteer experience (optional)"
+              helper="Any coaching, tutoring, community teaching or extra-curricular roles."
+              value={form.cv.volunteer}
+              onChange={update("cv", "volunteer")}
+            />
+            <LabeledTextArea
+              label="Professional associations (optional)"
+              helper="For example: SACE, subject associations, robotics or ICT groups."
+              value={form.cv.associations}
+              onChange={update("cv", "associations")}
+            />
+            <LabeledTextArea
+              label="Professional learning"
+              helper="List key PD courses and note the impact on your classroom practice."
+              value={form.cv.learning}
+              onChange={update("cv", "learning")}
+            />
+          </SectionCard>
+        )}
+
+        {step === 2 && (
+          <SectionCard
+            title="B. AITSL Standards Statement"
+            description="Use SAO / STAR / CAR examples to show how you meet the Australian Professional Standards for Teachers across the three domains."
+          >
+            <LabeledTextArea
+              label="Professional Knowledge"
+              helper="Describe how you know your students and how they learn, and how you know the content and how to teach it. Consider explicitly using 'Situation, Action, Outcome'."
+              value={form.aitsl.knowledge}
+              onChange={update("aitsl", "knowledge")}
+              rows={7}
+            />
+            <LabeledTextArea
+              label="Professional Practice"
+              helper="Explain how you plan and implement effective teaching, create safe learning environments and assess and report on student learning. Use concrete classroom examples."
+              value={form.aitsl.practice}
+              onChange={update("aitsl", "practice")}
+              rows={7}
+            />
+            <LabeledTextArea
+              label="Professional Engagement"
+              helper="Describe how you engage in professional learning and work with colleagues, parents/carers and the community."
+              value={form.aitsl.engagement}
+              onChange={update("aitsl", "engagement")}
+              rows={6}
+            />
+          </SectionCard>
+        )}
+
+        {step === 3 && (
+          <SectionCard
+            title="C. Referees"
+            description="Select referees who know your teaching well. At least one should be your current or most recent line manager."
+          >
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100">Referee 1 (current or recent line manager)</h3>
+                <LabeledInput
+                  label="Name"
+                  value={form.referees.ref1Name}
+                  onChange={update("referees", "ref1Name")}
+                />
+                <LabeledInput
+                  label="Role / Position"
+                  value={form.referees.ref1Role}
+                  onChange={update("referees", "ref1Role")}
+                />
+                <LabeledInput
+                  label="School / Organisation"
+                  value={form.referees.ref1School}
+                  onChange={update("referees", "ref1School")}
+                />
+                <LabeledInput
+                  label="Email"
+                  type="email"
+                  value={form.referees.ref1Email}
+                  onChange={update("referees", "ref1Email")}
+                />
+                <LabeledInput
+                  label="Phone (with country code)"
+                  value={form.referees.ref1Phone}
+                  onChange={update("referees", "ref1Phone")}
+                />
+              </div>
+              <div className="space-y-3">
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100">Referee 2</h3>
+                <LabeledInput
+                  label="Name"
+                  value={form.referees.ref2Name}
+                  onChange={update("referees", "ref2Name")}
+                />
+                <LabeledInput
+                  label="Role / Position"
+                  value={form.referees.ref2Role}
+                  onChange={update("referees", "ref2Role")}
+                />
+                <LabeledInput
+                  label="School / Organisation"
+                  value={form.referees.ref2School}
+                  onChange={update("referees", "ref2School")}
+                />
+                <LabeledInput
+                  label="Email"
+                  type="email"
+                  value={form.referees.ref2Email}
+                  onChange={update("referees", "ref2Email")}
+                />
+                <LabeledInput
+                  label="Phone (with country code)"
+                  value={form.referees.ref2Phone}
+                  onChange={update("referees", "ref2Phone")}
+                />
+              </div>
+            <LabeledTextArea
+              label="Additional referees or notes"
+              helper="Optional space for a third referee or notes (for example, availability or preferred contact times)."
+              value={form.referees.extraReferees}
+              onChange={update("referees", "extraReferees")}
+            />
+          </SectionCard>
+        )}
+
+        {step === 4 && (
+          <SectionCard
+            title="D. Expression of Interest (EOI) Notes"
+            description="Draft the key written sections you are likely to need when completing the WA Expression of Interest form."
+          >
+            <LabeledTextArea
+              label="Motivation for teaching in Western Australia"
+              helper="Explain why you want to live and teach in WA, what you can contribute, and how this move fits your professional and family goals."
+              value={form.eoi.motivation}
+              onChange={update("eoi", "motivation")}
+              rows={6}
+            />
+            <LabeledTextArea
+              label="Preferred locations and school settings"
+              helper="For example: metropolitan Perth, regional centres, remote communities; primary vs secondary; specialist programs."
+              value={form.eoi.preferredLocations}
+              onChange={update("eoi", "preferredLocations")}
+            />
+            <LabeledTextArea
+              label="Partner and family information"
+              helper="Outline whether your partner is also a teacher, dependants travelling with you, and any placement considerations as a teaching couple."
+              value={form.eoi.partnerInfo}
+              onChange={update("eoi", "partnerInfo")}
+            />
+            <LabeledTextArea
+              label="Availability"
+              helper="When you would realistically be able to relocate and commence work, including notice periods."
+              value={form.eoi.availability}
+              onChange={update("eoi", "availability")}
+            />
+            <LabeledTextArea
+              label="Other relevant information"
+              helper="Anything else the International Recruitment team should know: visas, special expertise, leadership interests, or support needs."
+              value={form.eoi.otherInfo}
+              onChange={update("eoi", "otherInfo")}
+            />
+          </SectionCard>
+        )}
+
+        <footer className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800 mt-4">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={step === 1}
+              onClick={() => setStep((s) => Math.max(1, s - 1))}
+              className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-slate-900/80 px-3 py-2 text-xs md:text-sm font-medium text-slate-800 dark:text-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Previous step
+            </button>
+            <button
+              type="button"
+              disabled={step === steps.length}
+              onClick={() => setStep((s) => Math.min(steps.length, s + 1))}
+              className="inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-xs md:text-sm font-semibold text-white shadow hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Next step
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onDownloadPDF}
+              className="md:hidden inline-flex items-center rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-emerald-700"
+            >
+              Export PDF
+            </button>
+            <button
+              type="button"
+              onClick={onDownloadWord}
+              className="md:hidden inline-flex items-center rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow hover:bg-slate-800"
+            >
+              Export Word
+            </button>
+          </div>
+        </footer>
+
+        {feedback.length > 0 && (
+          <button
+            onClick={toggleChecklist}
+            className="fixed bottom-4 right-4 z-50 bg-emerald-600 text-white rounded-full shadow-xl px-4 py-2 text-sm font-semibold hover:bg-emerald-700"
+          >
+            {showChecklist ? "Hide checklist" : "View checklist"}
+          </button>
+        )}
+
+        {showChecklist && (
+  <> 
+    <div className="fixed inset-x-0 bottom-0 z-50 bg-white dark:bg-slate-900 rounded-t-3xl p-6 shadow-xl max-h-[70vh] overflow-y-auto animate-slide-up">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50">Application health check</h2>
+        <ul className="list-disc list-inside text-sm text-slate-700 dark:text-slate-200 space-y-1 mt-2">
+          {feedback.map((msg, idx) => (<li key={idx}>{msg}</li>))}
+        </ul>
+        <button onClick={() => setShowChecklist(false)} className="mt-4 w-full rounded-xl bg-emerald-600 text-white py-2 font-medium hover:bg-emerald-700">Close</button>
+      </div>
+
+    <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 mt-2">
+      <h2 className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-1">Application health check</h2>
+      <ul className="list-disc list-inside text-xs md:text-sm text-amber-900 dark:text-amber-100 space-y-1">
+        {feedback.map((msg, idx) => (<li key={idx}>{msg}</li>))}
+      </ul>
+    </div>
+  </>
+)}
+    </div>
+  );
+}
